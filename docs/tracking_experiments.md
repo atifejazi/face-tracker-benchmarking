@@ -59,7 +59,9 @@ For a checkpoint-by-drive comparison on the same camera/timestamp grid, pass `--
 
 For geometry checks or training export directly from a GA track, omit `--checkpoint` and use `--dataset` as the reference. This path reads the original exported FLAME parameters before any GaussianAvatars mesh fine-tuning. Rendering and alternate drives require a checkpoint.
 
-## 3. Reproduce the expanded NeRSemble study
+## 3. Historical expanded NeRSemble workflow
+
+The commands in this section reproduce the earlier transfer workflow. The [current same-sentence study](same_sentence_execution.md) has its own runner and configuration.
 
 Use the GaussianAvatars environment set up by [SETUP.md](../SETUP.md), with the repository's GA patches applied. Start with two monocular GA exports per identity on the same physical camera and a verified 25 fps time grid. The source is SEN-01 and must have a nonempty train and test split. The drive is SEN-05. Each export needs a shared identity, compatible FLAME topology and units, three `transforms_<split>.json` files, and the RGB and mesh paths named in those files. Verify the crop, projection and timing for both clips before comparing render quality. For a fixed-camera export from an existing Metrical Tracker run, use the benchmark exporter with `--camera-mode relative_cancel`.
 
@@ -110,29 +112,4 @@ python scripts/tracking_experiments/measure_aperture.py runs/expanded_verificati
 
 Face Mesh detects the inner-lip and outer-eye corners in each reference and render. The error is the absolute difference in inner-lip distance divided by the reference interocular distance. A frame must have valid landmarks in the reference and every dose to enter a paired comparison. The per-frame CSV preserves detector failures and the summary records paired coverage. The metric measures image-based articulation on the selected frames.
 
-See the [perturbation method](tracking_experiment_method.md) for the comparison design. The analysis writes CSVs in the local run directory.
-
-## 4. Run the locked perturbation protocol
-
-Use the shared canvas and both optional GA patches, [common-canvas cameras](common_canvas.md) and [training seeds](#replicate-the-matched-study-across-seeds). The protocol uses SEN-01 training and its chronological test block, SEN-09 for primary unseen-motion evaluation, and SEN-05 for replication. It crosses clean, 3 mm chin-bias, and 80 ms lag training with their respective clean and biased drives. The other perturbation families are included in the fixed-avatar dose sweeps.
-
-Prepare a clip under `INPUTS/SUBJECT/SEN-XX` with `prepare_protocol_clip.py` in the `tracker` environment. Supply the physical source video, Metrical Tracker actor and checkpoint paths, start frame count, cropped alpha directory, matching GA FLAME asset, and the full-frame prefit video and alpha directory. The helper verifies the time grid against decoded RGB, Metrical Tracker input crops and prefit JPEGs before exporting. Include `--vhap` for 017 and 018 on SEN-01 and SEN-09. Then run SMIRK on those clips' common tracking images and check its full posed geometry with the [common-canvas procedure](common_canvas.md).
-
-Before the full lock, run `lock`, `train` and `render` with `--smoke` and a separate output path. This is a two-step experiment on three SEN-01 validation frames. Validate the locked inputs and record detector provenance before full training:
-
-```bash
-python scripts/tracking_experiments/run_protocol.py lock \
-  --ga-root "$GA_ROOT" --inputs "$INPUTS" --output "$RUN"
-conda run -n tracker python scripts/tracking_experiments/score_protocol.py reference "$RUN"
-python scripts/tracking_experiments/run_protocol.py train \
-  --ga-root "$GA_ROOT" --inputs "$INPUTS" --output "$RUN"
-python scripts/tracking_experiments/run_protocol.py render \
-  --ga-root "$GA_ROOT" --inputs "$INPUTS" --output "$RUN"
-conda run -n tracker python scripts/tracking_experiments/score_protocol.py landmarks "$RUN"
-python scripts/tracking_experiments/score_protocol.py rgb "$RUN"
-python scripts/tracking_experiments/score_protocol.py analyze "$RUN"
-```
-
-The lock stage accepts `--subjects` for independent batches of preregistered identities. Keep settings and code hashes identical. Aggregate disjoint completed batches with `score_protocol.py analyze "$FIRST_BATCH" --include "$SECOND_BATCH" --results "$SUMMARY"`. The aggregator requires identical detector and LPIPS provenance.
-
-The lock records split support, code and input hashes, mesh geometry doses, shared scored target frames, and fixed chin boxes. The first two frames provide lag history and are excluded from training and scoring across all arms. The same clean model serves the two retraining comparisons per identity and seed. Renders use the frozen checkpoint and a common drive state per matched cell. The score stage uses shared reference-derived face and mouth boxes, AlexNet LPIPS on the full raster and 96-pixel face crops, regional PSNR and the aperture proxy. Summaries preserve paired frame counts, average across seeds within each identity and include leave-one-identity-out medians. The study and local outputs are separate from the historical fixture runner above.
+The analysis writes CSVs in the local run directory.

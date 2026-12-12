@@ -462,5 +462,6 @@ Metrics: **AV offset** and frames, 0 best.
 ## Tracking error experiments
 
 - [Common-canvas setup](docs/common_canvas.md) covers shared frames, masks, camera projections and splits for tracker comparisons.
-- [Tracking experiment usage](docs/tracking_experiments.md) covers stratified metrics, FLAME perturbations, matched retraining and analysis.
-- [Tracking perturbation method](docs/tracking_experiment_method.md) explains the comparisons and the measurements.
+- [Current perturbation study](docs/same_sentence_execution.md) covers planning, launching, monitoring, and resuming the matched MICA and SMIRK runs.
+- [Tracking experiment utilities](docs/tracking_experiments.md) covers stratified metrics and reusable FLAME perturbation tools.
+- [Same-sentence perturbation method](docs/tracking_experiment_method.md) describes the current design and metrics.
